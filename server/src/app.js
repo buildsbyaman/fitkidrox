@@ -18,8 +18,15 @@ import {
 import mongoose from 'mongoose'
 import { dbStatus } from './db.js'
 import { assignBibToParticipant } from './lib/bib.js'
+import {
+  buildCertificateFilename,
+  generateCertificatePdf,
+} from './lib/certificate.js'
 import { syncCouponUsageCount } from './lib/coupon.js'
-import { sendParticipantConfirmationEmail } from './lib/mailer.js'
+import {
+  sendParticipantCertificateEmail,
+  sendParticipantConfirmationEmail,
+} from './lib/mailer.js'
 import { createWithUniqueReference } from './lib/reference.js'
 import { Participant } from './models/Participant.js'
 import { School } from './models/School.js'
@@ -605,12 +612,7 @@ export function createApp({
     requireAuth,
     async (req, res, next) => {
       try {
-        let filter = { _id: req.params.id }
-        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-          const bib = Number(req.params.id)
-          if (Number.isFinite(bib)) filter = { bibNumber: bib }
-          else filter = { reference: req.params.id }
-        }
+        const filter = participantLookupFilter(req.params.id)
 
         const checkedIn = req.body?.checkedIn !== false
         const doc = await Participant.findOneAndUpdate(
@@ -627,6 +629,102 @@ export function createApp({
         if (!doc)
           return res.status(404).json({ error: 'Participant not found.' })
         res.json({ ok: true, doc })
+      } catch (err) {
+        next(err)
+      }
+    },
+  )
+
+  /** GET /api/admin/participants/:id/certificate — generate personalized PDF from DB record. */
+  app.get(
+    '/api/admin/participants/:id/certificate',
+    requireAuth,
+    async (req, res, next) => {
+      try {
+        const doc = await Participant.findOne(
+          participantLookupFilter(req.params.id),
+        ).lean()
+        if (!doc) {
+          return res.status(404).json({ error: 'Participant not found.' })
+        }
+
+        const pdfBuffer = await generateCertificatePdf(doc)
+        const filename = buildCertificateFilename(doc)
+        const disposition =
+          req.query.download === '1' || req.query.download === 'true'
+            ? 'attachment'
+            : 'inline'
+
+        res.setHeader('Content-Type', 'application/pdf')
+        res.setHeader('Content-Length', String(pdfBuffer.length))
+        res.setHeader(
+          'Content-Disposition',
+          `${disposition}; filename="${filename}"`,
+        )
+        res.setHeader('Cache-Control', 'no-store')
+        return res.status(200).end(pdfBuffer)
+      } catch (err) {
+        next(err)
+      }
+    },
+  )
+
+  /** POST /api/admin/participants/:id/send-certificate — email generated certificate PDF to guardian. */
+  app.post(
+    '/api/admin/participants/:id/send-certificate',
+    requireAuth,
+    async (req, res, next) => {
+      try {
+        const filter = participantLookupFilter(req.params.id)
+        const doc = await Participant.findOne(filter).lean()
+        if (!doc) {
+          return res.status(404).json({ error: 'Participant not found.' })
+        }
+
+        if (!doc.guardianEmail) {
+          return res.status(400).json({
+            error: 'This participant does not have a guardian email address.',
+          })
+        }
+
+        const pdfBuffer = await generateCertificatePdf(doc)
+        const filename = buildCertificateFilename(doc)
+        const info = await sendParticipantCertificateEmail({
+          participant: doc,
+          pdfBuffer,
+          filename,
+        })
+
+        if (info.skipped) {
+          return res.status(400).json({
+            error: 'Could not send certificate: guardian email is missing.',
+          })
+        }
+
+        let updatedDoc = doc
+        if (!info.simulated) {
+          updatedDoc =
+            (await Participant.findOneAndUpdate(
+              { _id: doc._id },
+              {
+                $set: {
+                  certificateSentAt: new Date(),
+                  certificateSentTo: doc.guardianEmail,
+                },
+                $inc: { certificateSentCount: 1 },
+              },
+              { new: true },
+            ).lean()) || doc
+        }
+
+        return res.json({
+          ok: true,
+          simulated: Boolean(info.simulated),
+          messageId: info.messageId,
+          to: doc.guardianEmail,
+          filename,
+          doc: updatedDoc,
+        })
       } catch (err) {
         next(err)
       }
@@ -738,6 +836,13 @@ export function createApp({
 function requireAuth(req, res, next) {
   if (hasSession(sessionTokenFrom(req))) return next()
   return res.status(401).json({ error: 'Not authenticated.' })
+}
+
+function participantLookupFilter(id) {
+  if (mongoose.Types.ObjectId.isValid(id)) return { _id: id }
+  const bib = Number(id)
+  if (Number.isFinite(bib)) return { bibNumber: bib }
+  return { reference: id }
 }
 
 function fieldErrors(err) {

@@ -111,6 +111,10 @@ const ParticipantSchema = new Schema(
     course: { type: String, trim: true },
     checkedIn: { type: Boolean, default: false, index: true },
     checkedInAt: { type: Date },
+
+    certificateSentAt: { type: Date },
+    certificateSentTo: { type: String, trim: true, default: '' },
+    certificateSentCount: { type: Number, default: 0 },
   },
   { timestamps: { createdAt: true, updatedAt: true } },
 )

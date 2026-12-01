@@ -43,8 +43,11 @@ export function getMailTransporter() {
       configured: Boolean(user && pass),
       dispatchEnabled: isDispatchEnabled,
       sendMail: async (options) => {
+        const attachmentCount = Array.isArray(options.attachments)
+          ? options.attachments.length
+          : 0
         console.warn(
-          `[mailer] [${reason}] Allotment email prepared for: ${options.to} | Subject: "${options.subject}"`,
+          `[mailer] [${reason}] Email prepared for: ${options.to} | Subject: "${options.subject}"${attachmentCount ? ` | Attachments: ${attachmentCount}` : ''}`,
         )
         return {
           messageId: `simulated-${Date.now()}`,
@@ -53,6 +56,7 @@ export function getMailTransporter() {
           subject: options.subject,
           html: options.html,
           text: options.text,
+          attachmentCount,
         }
       },
     }
@@ -530,4 +534,131 @@ Visit: ${DEFAULT_EVENT.website}
 
   console.log(`[mailer] Sponsor email dispatched to ${recipient} (messageId: ${info.messageId})`)
   return info
+}
+
+/**
+ * 4. Participant Certificate of Participation Email (with PDF attachment)
+ */
+export function buildParticipantCertificateEmail({ participant }) {
+  const recipient = participant?.guardianEmail || ''
+  const childName = participant?.childName?.trim() || 'Athlete'
+  const childFirst = childName.split(' ')[0] || 'Athlete'
+  const category = participant?.category || 'FITKIDROX'
+  const bibNumber = participant?.bibNumber || null
+  const heat = participant?.heat || null
+  const course =
+    participant?.course ||
+    (heat ? (heat % 2 !== 0 ? 'Course A' : 'Course B') : null)
+
+  const title = `Certificate of Participation, ${childFirst}!`
+  const preheader = `Congratulations ${childName}! Your official LittleNinjaRox Certificate of Participation is attached.`
+  const subject = `Certificate of Participation: ${childName} · LittleNinjaRox 2026`
+
+  const descriptionText = `Congratulations! We are proud to share <strong>${childName}</strong>’s official <strong>Certificate of Participation</strong> for showing true ninja spirit and completing the <strong>${category}</strong> challenge at <strong>LittleNinjaRox – Kids Fitness & Sports</strong>. Your printable PDF certificate is attached to this email.`
+
+  const bibPill = bibNumber
+    ? `<span style="display: inline-block; font-size: 14px; font-weight: 700; color: #111827; background-color: #F1F5F9; border: 1px solid #E2E8F0; padding: 2px 8px; border-radius: 4px;">#${bibNumber}</span>`
+    : '—'
+
+  const heatCoursePill =
+    heat && course
+      ? `<span style="display: inline-block; font-size: 13px; font-weight: 600; color: #0369A1; background-color: #E0F2FE; border: 1px solid #BAE6FD; padding: 1px 7px; border-radius: 4px;">Heat ${heat}</span> &nbsp;&middot;&nbsp; <span style="display: inline-block; font-size: 13px; font-weight: 600; color: #047857; background-color: #D1FAE5; border: 1px solid #A7F3D0; padding: 1px 7px; border-radius: 4px;">${course}</span>`
+      : '—'
+
+  const detailsRows = [
+    { label: 'Athlete Name', value: childName },
+    ...(participant?.school
+      ? [{ label: 'School / Team', value: participant.school }]
+      : []),
+    { label: 'Category', value: category },
+    { label: 'Bib Number', value: bibPill },
+    { label: 'Heat & Course', value: heatCoursePill },
+    { label: 'Event Dates', value: DEFAULT_EVENT.dateLabel },
+    { label: 'Venue', value: DEFAULT_EVENT.venue },
+  ]
+
+  const instructionsText = `
+    <strong>Attachment Included:</strong> Download the attached PDF certificate to print, frame, or share with family and friends. Thank you for being part of FITKIDROX Chandigarh 2026!
+  `
+
+  const text = `
+Certificate of Participation, ${childFirst}!
+
+Congratulations! ${childName}'s official LittleNinjaRox Certificate of Participation for completing the ${category} challenge is attached to this email as a PDF.
+
+Athlete Name: ${childName}
+${participant?.school ? `School: ${participant.school}\n` : ''}Category: ${category}
+${bibNumber ? `Bib Number: #${bibNumber}\n` : ''}${heat && course ? `Heat & Course: Heat ${heat} (${course})\n` : ''}Event Dates: ${DEFAULT_EVENT.dateLabel}
+Venue: ${DEFAULT_EVENT.venue}
+
+Visit: ${DEFAULT_EVENT.website}
+`
+
+  const html = renderMinimalTemplate({
+    title,
+    preheader,
+    descriptionText,
+    detailsRows,
+    instructionsText,
+  })
+
+  return {
+    recipient,
+    subject,
+    title,
+    preheader,
+    descriptionText,
+    detailsRows,
+    instructionsText,
+    text,
+    html,
+  }
+}
+
+export async function sendParticipantCertificateEmail({
+  participant,
+  pdfBuffer,
+  filename,
+}) {
+  const mailData = buildParticipantCertificateEmail({ participant })
+  const recipient = mailData.recipient
+
+  if (!recipient) {
+    console.warn(
+      '[mailer] Cannot send certificate email: guardianEmail is missing.',
+    )
+    return {
+      skipped: true,
+      reason: 'missing_email',
+      ...mailData,
+    }
+  }
+
+  const mailer = getMailTransporter()
+  const info = await mailer.sendMail({
+    from: getSender(),
+    to: recipient,
+    subject: mailData.subject,
+    text: mailData.text,
+    html: mailData.html,
+    attachments: [
+      {
+        filename: filename || 'LittleNinjaRox-Certificate.pdf',
+        content: pdfBuffer,
+        contentType: 'application/pdf',
+      },
+    ],
+  })
+
+  console.log(
+    `[mailer] Certificate email processed for ${recipient} (messageId: ${info.messageId})`,
+  )
+
+  return {
+    ...info,
+    to: recipient,
+    subject: mailData.subject,
+    text: mailData.text,
+    html: mailData.html,
+  }
 }

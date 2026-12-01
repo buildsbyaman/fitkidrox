@@ -2,14 +2,17 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
+  Award,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Download,
+  ExternalLink,
   Loader2,
   LogOut,
+  Mail,
   Pencil,
   Phone,
   Plus,
@@ -17,6 +20,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  Send,
   Tag,
   Trash2,
   UserPlus,
@@ -68,6 +72,9 @@ interface Participant {
   course?: string
   checkedIn?: boolean
   checkedInAt?: string
+  certificateSentAt?: string
+  certificateSentTo?: string
+  certificateSentCount?: number
   isManual?: boolean
   childName: string
   dob: string
@@ -342,6 +349,30 @@ async function apiCreateParticipant(
   }
   const data = (await res.json()) as { ok: boolean; doc: Participant }
   return data.doc
+}
+
+interface SendCertificateResponse {
+  ok: boolean
+  simulated?: boolean
+  messageId?: string
+  to: string
+  filename: string
+  doc: Participant
+}
+
+async function apiSendCertificate(id: string): Promise<SendCertificateResponse> {
+  const res = await fetch(`/api/admin/participants/${id}/send-certificate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new Error(
+      (data as { error?: string }).error ?? 'Failed to send certificate',
+    )
+  }
+  return res.json() as Promise<SendCertificateResponse>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1196,6 +1227,328 @@ function AddStudentModal({ isOpen, onClose, onSuccess }: AddStudentModalProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Certificate Preview & Send Modal
+// ─────────────────────────────────────────────────────────────────────────────
+
+function SendCertificateModal({
+  participant,
+  onClose,
+  onSent,
+}: {
+  participant: Participant | null
+  onClose: () => void
+  onSent: (updated: Participant) => void
+}) {
+  const [sending, setSending] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [loadedParticipantId, setLoadedParticipantId] = useState<string | null>(
+    null,
+  )
+
+  if (!participant) return null
+
+  const previewLoaded = loadedParticipantId === participant._id
+
+  const previewUrl = `/api/admin/participants/${participant._id}/certificate`
+  const downloadUrl = `/api/admin/participants/${participant._id}/certificate?download=1`
+
+  const assignedHeat = participant.heat
+  const assignedCourse =
+    participant.course ||
+    (assignedHeat ? (assignedHeat % 2 !== 0 ? 'Course A' : 'Course B') : null)
+  const courseLetter = assignedCourse
+    ? assignedCourse.replace(/^course\s+/i, '').trim().toUpperCase()
+    : null
+
+  const handleSend = async () => {
+    if (!participant.guardianEmail) {
+      toast.error('Cannot send certificate', {
+        description: 'This student does not have a guardian email address.',
+      })
+      return
+    }
+    setSending(true)
+    try {
+      const res = await apiSendCertificate(participant._id)
+      if (res.simulated) {
+        toast.info('Safe Mode: Certificate email simulated', {
+          description: `EMAIL_DISPATCH_ENABLED is off. Prepared ${res.filename} for ${res.to}.`,
+        })
+      } else {
+        toast.success('Certificate sent successfully!', {
+          description: `Emailed ${res.filename} to ${res.to}.`,
+        })
+      }
+      onSent(res.doc)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to send certificate'
+      toast.error('Certificate send failed', { description: msg })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleDownload = async () => {
+    setDownloading(true)
+    try {
+      const res = await fetch(downloadUrl, { credentials: 'include' })
+      const contentType = res.headers.get('content-type') || ''
+      if (!res.ok || !contentType.includes('application/pdf')) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string
+        } | null
+        throw new Error(data?.error ?? 'Failed to download certificate PDF')
+      }
+
+      const disposition = res.headers.get('content-disposition') || ''
+      const match = disposition.match(/filename="?([^"]+)"?/i)
+      const safeName = (participant.childName || 'Athlete')
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+      const fallbackName = `LittleNinjaRox-Certificate-${safeName || 'Athlete'}${participant.bibNumber ? `-Bib-${participant.bibNumber}` : ''}.pdf`
+      const filename = match?.[1] || fallbackName
+
+      const blob = new Blob([await res.arrayBuffer()], {
+        type: 'application/pdf',
+      })
+      const blobUrl = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = blobUrl
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to download certificate'
+      toast.error('Download failed', { description: msg })
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+          <div>
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <Award size={17} className="text-slate-700" />
+              Certificate of Participation
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Auto-filled from database record for{' '}
+              <span className="font-semibold text-slate-700">
+                {participant.childName}
+              </span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+          {/* DB-Backed Fields Summary */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs">
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                Student Name
+              </span>
+              <span className="font-bold text-slate-900 uppercase">
+                {participant.childName || '—'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                School
+              </span>
+              <span className="font-semibold text-slate-800 uppercase">
+                {participant.school || '— (Not specified)'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                Challenge / Category
+              </span>
+              <span className="font-semibold text-slate-800">
+                {participant.category || 'FITKIDROX'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                Bib Number
+              </span>
+              <span className="font-mono font-bold text-slate-900">
+                {participant.bibNumber ? `BIB #${participant.bibNumber}` : 'Pending'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                Heat &amp; Course
+              </span>
+              <span className="font-semibold text-slate-800">
+                {assignedHeat && courseLetter
+                  ? `HEAT ${assignedHeat} • COURSE ${courseLetter}`
+                  : 'Pending'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                Recipient Email
+              </span>
+              <span
+                className="font-medium text-slate-800 truncate inline-flex items-center gap-1 max-w-full"
+                title={participant.guardianEmail}
+              >
+                <Mail size={12} className="text-slate-400 shrink-0" />
+                <span className="truncate">
+                  {participant.guardianEmail || 'Missing email'}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          {/* Status Banners */}
+          {participant.certificateSentAt && (
+            <div className="rounded-md bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 border border-emerald-200 flex items-center gap-2">
+              <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+              <span>
+                Certificate already sent to{' '}
+                <strong>
+                  {participant.certificateSentTo || participant.guardianEmail}
+                </strong>{' '}
+                on {formatDate(participant.certificateSentAt)}
+                {participant.certificateSentCount &&
+                participant.certificateSentCount > 1
+                  ? ` (${participant.certificateSentCount} times)`
+                  : ''}
+                . You can resend it anytime.
+              </span>
+            </div>
+          )}
+
+          {!participant.bibNumber && (
+            <div className="rounded-md bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 border border-amber-200 flex items-center gap-2">
+              <AlertCircle size={15} className="text-amber-600 shrink-0" />
+              <span>
+                Bib and heat are not yet assigned in the database for this
+                student. The generated PDF shows <strong>Pending</strong> until
+                payment/bib allotment completes.
+              </span>
+            </div>
+          )}
+
+          {!participant.guardianEmail && (
+            <div className="rounded-md bg-red-50 px-3.5 py-2.5 text-xs text-red-700 border border-red-200 flex items-center gap-2">
+              <AlertCircle size={15} className="text-red-500 shrink-0" />
+              <span>
+                Guardian email is missing from the database record. Add an email
+                in Edit Mode before sending.
+              </span>
+            </div>
+          )}
+
+          {/* Embedded PDF Preview */}
+          <div className="border border-slate-200 rounded-lg overflow-hidden bg-slate-100">
+            <div className="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-700">
+                Generated PDF Preview
+              </span>
+              <a
+                href={previewUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium"
+              >
+                <ExternalLink size={12} />
+                Open in new tab
+              </a>
+            </div>
+            <div className="relative w-full h-[360px] sm:h-[440px] bg-slate-100">
+              {!previewLoaded && (
+                <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-slate-500">
+                  <Loader2 size={16} className="animate-spin text-slate-400" />
+                  <span>Rendering certificate PDF…</span>
+                </div>
+              )}
+              <iframe
+                key={participant._id}
+                src={`${previewUrl}#toolbar=0&navpanes=0`}
+                title={`Certificate preview for ${participant.childName}`}
+                onLoad={() => setLoadedParticipantId(participant._id)}
+                className="w-full h-full border-0 relative z-10"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-2.5 bg-slate-50/70 shrink-0">
+          <button
+            type="button"
+            id="modal-download-certificate-btn"
+            onClick={() => void handleDownload()}
+            disabled={downloading}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 border border-slate-300 rounded-md text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 min-h-[36px]"
+          >
+            {downloading ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Download size={13} />
+            )}
+            {downloading ? 'Downloading…' : 'Download PDF'}
+          </button>
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={sending}
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 sm:py-2 border border-slate-300 rounded-md text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer min-h-[36px]"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              id="modal-confirm-send-certificate-btn"
+              onClick={() => void handleSend()}
+              disabled={sending || !participant.guardianEmail}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[36px]"
+            >
+              {sending ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Send size={13} />
+              )}
+              {sending
+                ? 'Sending Certificate…'
+                : participant.certificateSentAt
+                  ? 'Resend Certificate'
+                  : 'Send Certificate'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Participants Table
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1206,6 +1559,7 @@ function ParticipantsTable({
   onUpdate,
   onAddParticipant,
   onToggleCheckIn,
+  onCertificateSent,
 }: {
   data: Participant[]
   editMode: boolean
@@ -1216,6 +1570,7 @@ function ParticipantsTable({
     idOrBib: string | number,
     currentCheckedIn: boolean,
   ) => Promise<void>
+  onCertificateSent?: (doc: Participant) => void
 }) {
   const [paymentFilter, setPaymentFilter] = useState<
     'all' | 'paid' | 'unpaid' | 'failed'
@@ -1244,6 +1599,8 @@ function ParticipantsTable({
   const [savingId, setSavingId] = useState<string | null>(null)
   const [savingAll, setSavingAll] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
+  const [certificateParticipant, setCertificateParticipant] =
+    useState<Participant | null>(null)
 
   const dirtyCount = Object.keys(drafts).length
   const paidCount = data.filter((p) => {
@@ -1669,17 +2026,17 @@ function ParticipantsTable({
                 </div>
 
                 {/* Guardian Info & Race Day Check-In */}
-                <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <span className="font-medium text-slate-800 block truncate">
-                      {currentGuardianName}{' '}
-                      <span className="text-slate-400 font-normal">({currentRelation})</span>
-                    </span>
-                    <span className="text-slate-500 text-[11px] block truncate">
-                      {currentGuardianEmail}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-col gap-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <span className="font-medium text-slate-800 block truncate">
+                        {currentGuardianName}{' '}
+                        <span className="text-slate-400 font-normal">({currentRelation})</span>
+                      </span>
+                      <span className="text-slate-500 text-[11px] block truncate">
+                        {currentGuardianEmail}
+                      </span>
+                    </div>
                     <a
                       href={`tel:${currentGuardianPhone}`}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono text-xs font-semibold shrink-0 min-h-[32px]"
@@ -1688,6 +2045,25 @@ function ParticipantsTable({
                       <Phone size={11} className="text-slate-600" />
                       {currentGuardianPhone}
                     </a>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      id={`mobile-send-certificate-${p._id}`}
+                      onClick={() => setCertificateParticipant(p)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors shrink-0 min-h-[32px] cursor-pointer border',
+                        p.certificateSentAt
+                          ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
+                          : 'bg-slate-900 text-white hover:bg-slate-800 border-slate-900 shadow-xs',
+                      )}
+                    >
+                      <Award size={12} />
+                      <span>Send Certificate</span>
+                      {p.certificateSentAt && (
+                        <CheckCircle2 size={11} className="text-emerald-600" />
+                      )}
+                    </button>
                     {onToggleCheckIn && p.payment?.status === 'paid' && (
                       <button
                         type="button"
@@ -1944,6 +2320,9 @@ function ParticipantsTable({
                 sortDir={sortDir}
                 onSort={handleSort}
               />
+              <th className="bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">
+                Certificate
+              </th>
               <Th
                 label="Age"
                 field="dob"
@@ -2032,7 +2411,7 @@ function ParticipantsTable({
             {sorted.length === 0 && (
               <tr>
                 <td
-                  colSpan={editMode ? 17 : 16}
+                  colSpan={editMode ? 18 : 17}
                   className="py-12 text-center text-sm text-slate-500"
                 >
                   No participants found.
@@ -2249,6 +2628,41 @@ function ParticipantsTable({
                     ) : (
                       p.childName
                     )}
+                  </td>
+                  <td
+                    className="px-4 py-3 whitespace-nowrap"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        id={`send-certificate-${p._id}`}
+                        onClick={() => setCertificateParticipant(p)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer min-h-[30px] border',
+                          p.certificateSentAt
+                            ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
+                            : 'bg-slate-900 text-white hover:bg-slate-800 border-slate-900 shadow-xs',
+                        )}
+                        title={
+                          p.certificateSentAt
+                            ? `Sent to ${p.certificateSentTo || p.guardianEmail} on ${formatDate(p.certificateSentAt)}`
+                            : `Preview & send certificate to ${p.guardianEmail || 'guardian'}`
+                        }
+                      >
+                        <Award size={12} />
+                        <span>Send Certificate</span>
+                      </button>
+                      {p.certificateSentAt && (
+                        <span
+                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700"
+                          title={`Sent on ${formatDate(p.certificateSentAt)}`}
+                        >
+                          <CheckCircle2 size={12} />
+                          Sent
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
                     {editMode ? (
@@ -2502,7 +2916,7 @@ function ParticipantsTable({
               if (expanded === p._id) {
                 rows.push(
                   <tr key={`${p._id}-expanded`}>
-                    <td colSpan={editMode ? 17 : 16} className="p-0">
+                    <td colSpan={editMode ? 18 : 17} className="p-0">
                       <div className="bg-slate-50 px-6 py-4 border-t border-b border-slate-200">
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                           <div>
@@ -2660,6 +3074,15 @@ function ParticipantsTable({
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={(newDoc) => onAddParticipant?.(newDoc)}
+      />
+
+      <SendCertificateModal
+        participant={certificateParticipant}
+        onClose={() => setCertificateParticipant(null)}
+        onSent={(updatedDoc) => {
+          setCertificateParticipant(updatedDoc)
+          onCertificateSent?.(updatedDoc)
+        }}
       />
     </div>
   )
@@ -5451,6 +5874,13 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                   onUpdate={handleUpdateParticipant}
                   onAddParticipant={handleAddParticipant}
                   onToggleCheckIn={handleToggleCheckIn}
+                  onCertificateSent={(updatedDoc) =>
+                    setParticipants((prev) =>
+                      prev.map((p) =>
+                        p._id === updatedDoc._id ? { ...p, ...updatedDoc } : p,
+                      ),
+                    )
+                  }
                 />
               )}
               {tab === 'heats' && (
