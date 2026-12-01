@@ -89,4 +89,42 @@ describe('Participant Certificate PDF & Email', () => {
       process.env.EMAIL_DISPATCH_ENABLED = previous
     }
   })
+
+  it('generates a valid PDF even when participant fields are missing, null, or invalid', async () => {
+    const emptyData = resolveCertificateData({})
+    expect(emptyData.name).toBe('PARTICIPANT')
+    expect(emptyData.challengeLabel).toBe('FITKIDROX challenge')
+    expect(emptyData.bibLabel).toBe('BIB PENDING')
+    expect(emptyData.heatCourseLabel).toBe('HEAT —  \u2022  COURSE —')
+
+    const pdfEmpty = await generateCertificatePdf({})
+    expect(pdfEmpty.subarray(0, 5).toString('ascii')).toBe('%PDF-')
+
+    const pdfPartial = await generateCertificatePdf({
+      childName: null,
+      dob: 'invalid-date',
+      school: null,
+      category: '',
+      bibNumber: 'not-a-number',
+      heat: 'TBD',
+      course: null,
+    })
+    expect(pdfPartial.subarray(0, 5).toString('ascii')).toBe('%PDF-')
+  })
+
+  it('generates a Certificate of Achievement PDF for rank holders while preserving heat and course', async () => {
+    const rankHolder = {
+      ...sampleParticipant,
+      position: '1st',
+    }
+    const data = resolveCertificateData(rankHolder)
+    expect(data.isRankHolder).toBe(true)
+    expect(data.position).toBe('1st')
+    expect(data.divisionLabel).toBe('Boys')
+    expect(data.heatCourseLabel).toBe('HEAT 3  \u2022  COURSE A')
+
+    const pdfBuffer = await generateCertificatePdf(rankHolder)
+    expect(Buffer.isBuffer(pdfBuffer)).toBe(true)
+    expect(pdfBuffer.subarray(0, 5).toString('ascii')).toBe('%PDF-')
+  })
 })

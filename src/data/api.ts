@@ -336,3 +336,49 @@ export interface SponsorSubmission {
 export function submitSponsorEnquiry(data: SponsorSubmission) {
   return post<{ reference: string }>('/api/sponsors', data)
 }
+
+export interface CertificateParticipantSummary {
+  childName: string
+  school: string
+  category: string
+  challengeLabel: string
+  bibNumber: number
+  heat: number | null
+  course: string
+  bibLabel: string
+  heatCourseLabel: string
+  position?: string
+}
+
+export interface CertificateWindowResponse {
+  status: 'active' | 'expired'
+  isOpen: boolean
+  code: 'WINDOW_ACTIVE' | 'WINDOW_EXPIRED'
+  message: string
+  windowEnd: string
+  label: string
+}
+
+export interface CertificateLookupResponse {
+  ok: boolean
+  window: CertificateWindowResponse
+  participant: CertificateParticipantSummary
+}
+
+export function getCertificateStatus(): Promise<CertificateWindowResponse> {
+  return get<{ ok: boolean; window: CertificateWindowResponse }>(
+    '/api/certificates/status',
+  ).then((res) => res.window)
+}
+
+export function lookupCertificateByBib(
+  bibNumber: number,
+): Promise<CertificateLookupResponse> {
+  return get<CertificateLookupResponse>(
+    `/api/certificates/bib/${encodeURIComponent(String(bibNumber))}`,
+  )
+}
+
+export function getCertificateDownloadUrl(bibNumber: number): string {
+  return `${API_BASE}/api/certificates/bib/${encodeURIComponent(String(bibNumber))}/download`
+}

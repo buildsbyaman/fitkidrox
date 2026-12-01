@@ -112,6 +112,8 @@ const ParticipantSchema = new Schema(
     checkedIn: { type: Boolean, default: false, index: true },
     checkedInAt: { type: Date },
 
+    position: { type: String, trim: true, default: '', index: true },
+
     certificateSentAt: { type: Date },
     certificateSentTo: { type: String, trim: true, default: '' },
     certificateSentCount: { type: Number, default: 0 },

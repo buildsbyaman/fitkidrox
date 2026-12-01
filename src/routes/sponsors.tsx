@@ -46,22 +46,22 @@ export const Route = createFileRoute('/sponsors')({
     meta: [
       {
         title:
-          'Sponsor FITKIDROX 2026 · Youth Sports & Brand Partnership Opportunities',
+          'Sponsor FITKIDROX · Upcoming Youth Sports & Brand Partnerships',
       },
       {
         name: 'description',
         content:
-          'Partner with FITKIDROX Chandigarh 2026. Connect your brand with 1,000+ junior athletes, 25+ partner schools, and thousands of health-focused families across the Tri-City.',
+          'Following the successful completion of FITKIDROX Chandigarh 2026, partner with us for upcoming editions. Connect your brand with junior athletes, schools, and health-focused families.',
       },
       {
         property: 'og:title',
         content:
-          'Sponsor FITKIDROX 2026 · Youth Sports & Brand Partnership Opportunities',
+          'Sponsor FITKIDROX · Upcoming Youth Sports & Brand Partnerships',
       },
       {
         property: 'og:description',
         content:
-          'Explore Title, Category, Hydration, Finish Line & Equipment sponsorship packages for India’s premier youth fitness challenge.',
+          'Explore Title, T-shirt, and Associate sponsorship packages for upcoming editions of India’s premier youth fitness challenge.',
       },
       { property: 'og:url', content: 'https://www.fitkidrox.in/sponsors' },
     ],
@@ -182,7 +182,7 @@ function SponsorsPage() {
   return (
     <PageShell>
       <PageHero
-        eyebrow="Partner with us"
+        eyebrow="Partner for upcoming editions"
         title={
           <>
             Put your brand{' '}
@@ -190,8 +190,9 @@ function SponsorsPage() {
           </>
         }
       >
-        Reach Chandigarh families through approved, child-safe event promotion:
-        on T-shirts, medals, the finish arch, and across our school network.
+        Following the successful completion of FITKIDROX Chandigarh 2026, we are
+        opening brand partnerships for upcoming editions—on T-shirts, medals,
+        the finish arch, and across our school network.
       </PageHero>
 
       {/* Sponsorship Tiers */}

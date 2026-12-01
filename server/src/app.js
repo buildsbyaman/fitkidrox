@@ -33,6 +33,7 @@ import { School } from './models/School.js'
 import { Sponsor } from './models/Sponsor.js'
 import { Coupon } from './models/Coupon.js'
 import { authRouter } from './routes/auth.js'
+import { certificatesRouter } from './routes/certificates.js'
 import { participantsRouter } from './routes/participants.js'
 import { paymentsRouter } from './routes/payments.js'
 import { schoolsRouter } from './routes/schools.js'
@@ -153,6 +154,7 @@ export function createApp({
   })
 
   app.use('/api/auth', authRouter)
+  app.use('/api/certificates', certificatesRouter)
   app.use('/api/participants', publicSubmissionLimiter, participantsRouter)
   app.use('/api/schools', publicSubmissionLimiter, schoolsRouter)
   app.use('/api/sponsors', publicSubmissionLimiter, sponsorsRouter)

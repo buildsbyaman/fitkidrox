@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   ArrowRight,
+  Award,
   Building2,
   CalendarDays,
   Check,
@@ -77,14 +78,14 @@ const homeStructuredData = [
     },
     offers: {
       '@type': 'Offer',
-      name: 'Individual Child Pre-Registration',
+      name: 'Individual Child Registration (2026 Edition Closed)',
       url: 'https://www.fitkidrox.in/register',
       price: String(EVENT.entryFee),
       priceCurrency: 'INR',
-      availability: 'https://schema.org/InStock',
+      availability: 'https://schema.org/SoldOut',
       validFrom: '2026-01-01',
       description:
-        'Includes event T-shirt, official race bib, finisher medal and digital certificate',
+        'Included event T-shirt, official race bib, finisher medal and digital certificate',
     },
     typicalAgeRange: '3-17',
     audience: {
@@ -138,7 +139,7 @@ export const Route = createFileRoute('/')({
       {
         name: 'description',
         content:
-          'Young Minds. Stronger Bodies. Brighter Futures. Join FITKIDROX on 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh. India’s premier youth fitness race for ages 3 to 13+.',
+          'Young Minds. Stronger Bodies. Brighter Futures. FITKIDROX Chandigarh 2026 was successfully completed on 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh. Thank you to all young athletes, parents, and schools!',
       },
       {
         property: 'og:title',
@@ -148,7 +149,7 @@ export const Route = createFileRoute('/')({
       {
         property: 'og:description',
         content:
-          'Supervised, age-appropriate youth fitness race for children aged 3 to 13+. Pre-register now for 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh.',
+          'FITKIDROX Chandigarh 2026 was successfully completed on 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh. India’s premier youth fitness race for ages 3 to 13+.',
       },
       { property: 'og:url', content: 'https://www.fitkidrox.in/' },
     ],
@@ -178,30 +179,12 @@ function Home() {
   )
 }
 
-function useCountdown(target: string) {
-  const [now, setNow] = useState<number | null>(() =>
-    typeof window !== 'undefined' ? Date.now() : null,
-  )
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000 * 30)
-    return () => clearInterval(id)
-  }, [])
-  if (now === null) return null
-  const diff = Math.max(0, new Date(target).getTime() - now)
-  return {
-    days: Math.floor(diff / 86_400_000),
-    hours: Math.floor((diff / 3_600_000) % 24),
-    minutes: Math.floor((diff / 60_000) % 60),
-  }
-}
-
 function Hero() {
-  const countdown = useCountdown(EVENT.startDate)
   return (
     <section className="track-lines relative overflow-hidden">
       <div className="mx-auto grid max-w-content items-center gap-10 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16 lg:pb-24">
         <div className="animate-rise motion-reduce:animate-none">
-          <Badge className="mb-6 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-bold tracking-widest text-primary uppercase">
+          <Badge className="mb-6 rounded-full border border-emerald-600/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold tracking-widest text-emerald-600 uppercase">
             {EVENT.edition}
           </Badge>
           <h1 className="font-display text-[clamp(4.5rem,13vw,9.5rem)] leading-[0.82] font-black tracking-tight uppercase">
@@ -234,8 +217,9 @@ function Hero() {
               size="lg"
               className="h-12 px-7 text-base font-bold shadow-md shadow-primary/20"
             >
-              <Link to="/register">
-                Register your child <ArrowRight />
+              <Link to="/certificates">
+                <Award className="size-4" />
+                Download Certificate
               </Link>
             </Button>
             <Button
@@ -244,7 +228,9 @@ function Hero() {
               variant="outline"
               className="h-12 px-7 text-base font-bold bg-card"
             >
-              <Link to="/schools">Enter as a school</Link>
+              <Link to="/dashboard">
+                My Registrations <ArrowRight />
+              </Link>
             </Button>
           </div>
         </div>
@@ -261,40 +247,24 @@ function Hero() {
             />
           </div>
 
-          {/* Race countdown badge */}
+          {/* Event completed badge */}
           <div className="absolute -bottom-6 -left-2 w-64 rounded-2xl border border-border/90 bg-card/95 backdrop-blur-md p-4 shadow-xl shadow-slate-900/10 sm:-left-6">
             <div className="flex items-center justify-between text-[0.65rem] font-bold tracking-widest text-muted-foreground uppercase">
               <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                Race day in
+                <span className="size-2 rounded-full bg-emerald-500" />
+                Status
               </span>
               <span className="font-semibold text-foreground/80">
                 CHD · 2026
               </span>
             </div>
-            <div className="font-display mt-1 flex items-baseline justify-between font-black text-foreground">
-              <CountUnit value={countdown?.days} label="days" />
-              <CountUnit value={countdown?.hours} label="hrs" />
-              <CountUnit value={countdown?.minutes} label="min" />
-            </div>
-            <div className="mt-2.5 h-1.5 rounded-full bg-primary/20 overflow-hidden">
-              <div className="h-full w-2/3 rounded-full bg-primary" />
-            </div>
+            <p className="font-display mt-1.5 text-3xl font-black uppercase text-emerald-600">
+              Mission Accomplished
+            </p>
           </div>
         </div>
       </div>
     </section>
-  )
-}
-
-function CountUnit({ value, label }: { value?: number; label: string }) {
-  return (
-    <span className="flex items-baseline gap-0.5">
-      <span className="text-4xl tabular-nums">
-        {value === undefined ? '--' : String(value).padStart(2, '0')}
-      </span>
-      <span className="text-xs text-muted-foreground uppercase">{label}</span>
-    </span>
   )
 }
 
@@ -370,15 +340,16 @@ function About() {
         </div>
         <div className="space-y-5 text-lg text-muted-foreground">
           <p>
-            FITKIDROX takes the fitness-race idea and turns it into
+            FITKIDROX took the fitness-race idea and turned it into
             age-appropriate, fun and competitive challenges for children and
-            teenagers. Schools host teams, parents cheer from the stands, and
-            every finisher takes home a medal.
+            teenagers. Schools hosted teams, parents cheered from the stands,
+            and every finisher took home a medal.
           </p>
           <p>
-            Our goal is an annual event that schools build into their calendar,
-            parents trust, and children look forward to every year, starting
-            with the flagship weekend in Chandigarh.
+            Our inaugural flagship weekend in Chandigarh has now been
+            successfully completed — building an annual tradition that schools
+            put on their calendar, parents trust, and children look forward to
+            every year.
           </p>
         </div>
       </div>
@@ -399,8 +370,8 @@ function About() {
         ))}
       </dl>
       <p className="mt-3 text-xs text-muted-foreground">
-        Participant figure is a planning target. Every category features 4
-        age-adapted stations with dedicated coach supervision.
+        Every category featured 4 age-adapted stations with dedicated coach
+        supervision across both race days.
       </p>
     </section>
   )
@@ -515,25 +486,13 @@ function Categories() {
                   </div>
                 </div>
 
-                <div className="mt-5 sm:mt-6 border-t border-border/60 pt-3 sm:pt-4 space-y-2.5 sm:space-y-3">
+                <div className="mt-5 sm:mt-6 border-t border-border/60 pt-3 sm:pt-4 space-y-2">
                   <p className="text-xs sm:text-sm font-semibold text-foreground/80 truncate">
                     {c.format.split('·')[0].trim()}
                   </p>
-                  <Button
-                    asChild
-                    size="default"
-                    variant={active ? 'default' : 'outline'}
-                    className={cn(
-                      'w-full h-10 text-sm font-bold',
-                      active
-                        ? 'shadow-xs shadow-primary/20'
-                        : 'bg-card hover:bg-primary hover:text-primary-foreground',
-                    )}
-                  >
-                    <Link to="/register">
-                      Register <ArrowRight className="size-4 ml-1" />
-                    </Link>
-                  </Button>
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                    Event Completed
+                  </p>
                 </div>
               </article>
             )
@@ -563,10 +522,10 @@ function Safety() {
             Always supervised.
           </h2>
           <p className="mt-6 max-w-md text-muted-foreground leading-relaxed">
-            Every activity follows age-appropriate rules with trained
-            supervision, first-aid arrangements and parental consent. Our full
-            event safety plan is published before race day and shared with every
-            registered parent.
+            Every activity followed age-appropriate rules with trained
+            supervision, first-aid arrangements and parental consent. Our
+            comprehensive event safety plan guided every heat across both race
+            days.
           </p>
         </div>
         <ol className="grid gap-4 sm:grid-cols-2">
@@ -603,12 +562,12 @@ function Audiences() {
           <div className="relative overflow-hidden rounded-3xl bg-primary p-8 text-primary-foreground sm:p-10 shadow-lg shadow-primary/15">
             <School className="size-10" />
             <h2 className="font-display mt-6 text-5xl leading-[0.9] font-black uppercase">
-              Schools, bring your team
+              Schools, thank you for showing up
             </h2>
             <p className="mt-4 max-w-md text-primary-foreground/90">
-              Submit your whole roster at once, get one consolidated invoice and
-              compete for the school-team trophy. Partner schools are invited
-              back every year.
+              Thank you to every partner school that brought their student
+              roster and competed for the school-team trophy. We look forward to
+              welcoming your teams back next year.
             </p>
             <ul className="mt-6 space-y-2 text-sm font-semibold">
               {[
@@ -628,7 +587,7 @@ function Audiences() {
               className="mt-8 h-12 px-6 font-bold bg-white text-slate-900 hover:bg-slate-100 shadow-sm"
             >
               <Link to="/schools">
-                Start a school entry <ArrowRight />
+                School partnerships &amp; next edition <ArrowRight />
               </Link>
             </Button>
             <Users
@@ -641,11 +600,11 @@ function Audiences() {
             <div className="flex-1 rounded-3xl border border-border bg-card p-8 shadow-sm hover:border-primary/40 hover:shadow-md transition-all">
               <Building2 className="size-9 text-primary" />
               <h2 className="font-display mt-5 text-4xl leading-[0.9] font-black uppercase text-foreground">
-                Sponsors, meet Chandigarh’s families
+                Sponsors, partner for upcoming editions
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Title, T-shirt and associate packages with logo placements on
-                shirts, medals and the finish arch.
+                Thank you to our 2026 partners. Title, T-shirt and associate
+                packages are open for upcoming FITKIDROX editions across India.
               </p>
               <Button
                 asChild
@@ -653,7 +612,7 @@ function Audiences() {
                 className="mt-3 px-0 font-bold text-primary"
               >
                 <Link to="/sponsors">
-                  View sponsor packages <ArrowRight />
+                  Explore future sponsorships <ArrowRight />
                 </Link>
               </Button>
             </div>
@@ -661,23 +620,24 @@ function Audiences() {
             <div className="rounded-3xl border border-border bg-card p-8 shadow-sm hover:border-primary/40 hover:shadow-md transition-all">
               <Badge
                 variant="outline"
-                className="border-primary/30 text-primary font-bold"
+                className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold"
               >
-                Parents &amp; Guardians
+                Event Completed
               </Badge>
               <p className="font-display mt-3 text-4xl leading-[0.9] font-black uppercase text-foreground">
-                Register today
+                Thank you, Chandigarh!
               </p>
               <p className="mt-3 text-muted-foreground">
-                Registration is open. Complete the form and pay the entry fee to
-                lock in your child’s place for 28–29 November 2026.
+                FITKIDROX Chandigarh 2026 successfully concluded on 28–29
+                November 2026. Parents can still sign in to view their
+                child’s registration details and race pass.
               </p>
               <Button
                 asChild
                 className="mt-5 font-bold shadow-sm"
                 size="default"
               >
-                <Link to="/register">Register your child</Link>
+                <Link to="/dashboard">View My Registrations</Link>
               </Button>
             </div>
           </div>
@@ -690,28 +650,28 @@ function Audiences() {
 const MILESTONES = [
   {
     label: 'Venue confirmation',
-    detail: 'Sector 10D Skating Rink booked and approved for race weekend',
+    detail: 'Sector 10D Skating Rink hosted both days of race weekend',
     status: 'Done',
   },
   {
     label: 'School partners',
-    detail: 'Recruiting partner schools across Chandigarh tricity',
-    status: 'Open',
+    detail: 'Partner schools across Chandigarh tricity participated',
+    status: 'Done',
   },
   {
     label: 'Sponsors on board',
-    detail: 'Title, T-shirt and associate partners',
-    status: 'Open',
+    detail: 'Title, T-shirt and associate partners powered the event',
+    status: 'Done',
   },
   {
-    label: 'Registration open',
-    detail: 'Online entry and payment now live',
-    status: 'Open',
+    label: 'Registrations',
+    detail: 'Online entries closed after welcoming tricity families',
+    status: 'Done',
   },
   {
     label: 'Race weekend',
-    detail: `${EVENT.dateLabel} · Two days of youth racing, relays and awards`,
-    status: 'Upcoming',
+    detail: `${EVENT.dateLabel} · Successfully completed with races, relays and awards`,
+    status: 'Done',
   },
 ]
 
@@ -720,10 +680,10 @@ function RoadToRaceDay() {
     <section className="py-24 bg-background">
       <div className="mx-auto max-w-content px-4 sm:px-6">
         <p className="text-sm font-bold tracking-[0.25em] text-primary uppercase">
-          Road to race day
+          2026 Event Recap
         </p>
         <h2 className="font-display mt-3 text-5xl leading-[0.9] font-black uppercase sm:text-6xl text-foreground">
-          Where we are now
+          Successfully completed
         </h2>
         <ol className="mt-12 grid gap-4 md:grid-cols-3 lg:grid-cols-5">
           {MILESTONES.map((m, i) => (
@@ -743,13 +703,13 @@ function RoadToRaceDay() {
                 className={cn(
                   'mt-4 w-fit font-semibold text-xs',
                   m.status === 'Done' &&
-                    'border-emerald-700 bg-emerald-600 text-white',
+                  'border-emerald-700 bg-emerald-600 text-white',
                   m.status === 'In progress' &&
-                    'border-primary/30 bg-primary/10 text-primary',
+                  'border-primary/30 bg-primary/10 text-primary',
                   m.status === 'Open' &&
-                    'border-emerald-200 bg-emerald-50 text-emerald-700',
+                  'border-emerald-200 bg-emerald-50 text-emerald-700',
                   m.status === 'Upcoming' &&
-                    'border-border bg-muted/60 text-muted-foreground',
+                  'border-border bg-muted/60 text-muted-foreground',
                 )}
               >
                 {m.status}

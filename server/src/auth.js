@@ -209,6 +209,9 @@ export function createRateLimiter({
 
   return (req, res, next) => {
     const ip = clientIp(req)
+    if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') {
+      return next()
+    }
     const now = Date.now()
     const entry = hits.get(ip)
 

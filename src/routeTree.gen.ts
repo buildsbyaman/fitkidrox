@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CertificatesRouteImport } from './routes/certificates'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SchoolsRouteImport } from './routes/schools'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CertificatesRoute = CertificatesRouteImport.update({
+  id: '/certificates',
+  path: '/certificates',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -50,6 +56,7 @@ const SponsorsRoute = SponsorsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/certificates': typeof CertificatesRoute
   '/dashboard': typeof DashboardRoute
   '/register': typeof RegisterRoute
   '/schools': typeof SchoolsRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/certificates': typeof CertificatesRoute
   '/dashboard': typeof DashboardRoute
   '/register': typeof RegisterRoute
   '/schools': typeof SchoolsRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/certificates': typeof CertificatesRoute
   '/dashboard': typeof DashboardRoute
   '/register': typeof RegisterRoute
   '/schools': typeof SchoolsRoute
@@ -75,13 +84,27 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/dashboard' | '/register' | '/schools' | '/sponsors'
+    | '/'
+    | '/admin'
+    | '/certificates'
+    | '/dashboard'
+    | '/register'
+    | '/schools'
+    | '/sponsors'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/dashboard' | '/register' | '/schools' | '/sponsors'
+  to:
+    | '/'
+    | '/admin'
+    | '/certificates'
+    | '/dashboard'
+    | '/register'
+    | '/schools'
+    | '/sponsors'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/certificates'
     | '/dashboard'
     | '/register'
     | '/schools'
@@ -91,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  CertificatesRoute: typeof CertificatesRoute
   DashboardRoute: typeof DashboardRoute
   RegisterRoute: typeof RegisterRoute
   SchoolsRoute: typeof SchoolsRoute
@@ -111,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/certificates': {
+      id: '/certificates'
+      path: '/certificates'
+      fullPath: '/certificates'
+      preLoaderRoute: typeof CertificatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -147,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  CertificatesRoute: CertificatesRoute,
   DashboardRoute: DashboardRoute,
   RegisterRoute: RegisterRoute,
   SchoolsRoute: SchoolsRoute,

@@ -8,7 +8,6 @@ import {
   CreditCard,
   FileText,
   Loader2,
-  Plus,
   RefreshCw,
   ShieldCheck,
   Trophy,
@@ -227,9 +226,9 @@ function DashboardPage() {
               </div>
 
               <div className="mt-10 border-t border-border/60 pt-6 text-center text-xs text-muted-foreground">
-                Need to register for the first time?{' '}
-                <Link to="/register" className="font-bold text-primary hover:underline">
-                  Register your child &rarr;
+                FITKIDROX Chandigarh 2026 has been successfully completed.{' '}
+                <Link to="/certificates" className="font-bold text-primary hover:underline">
+                  Download Certificates &rarr;
                 </Link>
               </div>
             </div>
@@ -295,9 +294,9 @@ function DashboardPage() {
               size="sm"
               className="gap-2 font-bold text-xs shadow-xs"
             >
-              <Link to="/register">
-                <Plus className="size-4" />
-                <span>Register Another Child</span>
+              <Link to="/certificates">
+                <Trophy className="size-4" />
+                <span>Download Certificate</span>
               </Link>
             </Button>
           </div>
@@ -360,12 +359,12 @@ function DashboardPage() {
               No registrations found
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              You haven't registered any children under <strong className="text-foreground">{user.email}</strong> yet.
-              Register your young athlete today to confirm their place and reserve their official race kit!
+              We couldn't find any registrations under <strong className="text-foreground">{user.email}</strong> for FITKIDROX Chandigarh 2026.
+              Registrations for the 2026 edition are now closed.
             </p>
             <Button asChild size="lg" className="mt-6 font-bold shadow-md shadow-primary/20">
-              <Link to="/register">
-                Register Your Child Now <ArrowRight className="ml-1 size-4" />
+              <Link to="/">
+                Back to Event Home <ArrowRight className="ml-1 size-4" />
               </Link>
             </Button>
           </div>

@@ -36,10 +36,26 @@ export function SiteFooter() {
           <ul className="space-y-2.5 text-slate-300">
             <li>
               <Link
-                to="/register"
+                to="/certificates"
                 className="hover:text-primary transition-colors"
               >
-                Register your child
+                Download certificate (Till 9 Dec 2026)
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/certificates"
+                className="hover:text-primary transition-colors"
+              >
+                Download certificate
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/dashboard"
+                className="hover:text-primary transition-colors"
+              >
+                Parent portal
               </Link>
             </li>
             <li>
@@ -93,8 +109,8 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-slate-800/80">
         <p className="mx-auto max-w-content px-4 py-5 text-xs text-slate-500 sm:px-6">
-          © 2026 PSSS · FITKIDROX · {EVENT.domain}. Event details, venue and
-          fees are confirmed. Entries are open.
+          © 2026 PSSS · FITKIDROX · {EVENT.domain}. FITKIDROX Chandigarh 2026
+          has been successfully completed.
         </p>
       </div>
     </footer>

@@ -15,7 +15,7 @@ import '../styles.css'
 
 const siteName = 'FITKIDROX by PSSS — Kids Fitness Challenge, Chandigarh 2026'
 const siteDescription =
-  'Young Minds. Stronger Bodies. Brighter Futures. FITKIDROX is India’s premier supervised, age-appropriate youth fitness race for children aged 3 to 13+. Join us 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh.'
+  'Young Minds. Stronger Bodies. Brighter Futures. FITKIDROX Chandigarh 2026 was successfully completed on 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh. India’s premier supervised, age-appropriate youth fitness race for children aged 3 to 13+.'
 const siteKeywords =
   'FITKIDROX, fitkidrox, kids fitness challenge chandigarh, junior fitness race india, youth fitness race, fitness challenge for kids india, kids obstacle course chandigarh, sector 10d skating rink chandigarh, tricity kids sports event, mohali kids fitness race, panchkula school sports, children endurance race, PSSS sports foundation'
 const siteUrl = 'https://www.fitkidrox.in'

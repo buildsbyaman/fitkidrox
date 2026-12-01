@@ -30,6 +30,7 @@ const NAV = [
   { to: '/', hash: 'safety', label: 'Safety' },
   { to: '/schools', label: 'Schools' },
   { to: '/sponsors', label: 'Sponsors' },
+  { to: '/certificates', label: 'Certificates' },
   { to: '/', hash: 'faq', label: 'FAQ' },
 ] as const
 
@@ -173,8 +174,8 @@ export function SiteHeader() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/register" className="cursor-pointer">
-                    Register child
+                  <Link to="/certificates" className="cursor-pointer">
+                    Download Certificate
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -194,12 +195,12 @@ export function SiteHeader() {
               size="sm"
               className="hidden text-xs font-bold text-foreground/80 hover:text-foreground sm:inline-flex"
             >
-              <Link to="/register">Sign in</Link>
+              <Link to="/dashboard">Sign in</Link>
             </Button>
           )}
 
           <Button asChild className="hidden font-bold sm:inline-flex">
-            <Link to="/register">Register your child</Link>
+            <Link to="/certificates">Certificates</Link>
           </Button>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -221,7 +222,7 @@ export function SiteHeader() {
                   <Logo />
                 </SheetTitle>
                 <SheetDescription className="text-muted-foreground">
-                  28–29 November 2026 · Chandigarh
+                  28–29 November 2026 · Chandigarh · Completed
                 </SheetDescription>
               </SheetHeader>
               <nav
@@ -317,7 +318,7 @@ export function SiteHeader() {
                     variant="outline"
                     className="mt-4 gap-2 font-bold"
                   >
-                    <Link to="/register" onClick={() => setOpen(false)}>
+                    <Link to="/dashboard" onClick={() => setOpen(false)}>
                       <GoogleIcon className="size-4" />
                       <span>Sign in with Google</span>
                     </Link>
@@ -329,8 +330,8 @@ export function SiteHeader() {
                   size="lg"
                   className="mt-4 font-bold shadow-md shadow-primary/20"
                 >
-                  <Link to="/register" onClick={() => setOpen(false)}>
-                    Register your child
+                  <Link to="/certificates" onClick={() => setOpen(false)}>
+                    Download Certificate
                   </Link>
                 </Button>
               </nav>

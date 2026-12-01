@@ -8,17 +8,17 @@
 
 export const EVENT = {
   name: 'FITKIDROX Chandigarh 2026',
-  edition: 'Inaugural flagship event',
+  edition: 'Inaugural edition · Successfully completed',
   startDate: '2026-11-28T08:00:00+05:30',
   dateLabel: '28–29 November 2026',
   days: 'Two days · Saturday & Sunday',
   venue: 'Sector 10D Skating Rink',
   city: 'Chandigarh',
-  venueStatus: 'Venue confirmed · Sector 10D Skating Rink',
+  venueStatus: 'Successfully held at Sector 10D Skating Rink, Chandigarh',
   targetParticipants: 1000,
   entryFee: 1250,
   feeStatus:
-    'Entry fee includes T-shirt, race bib, finisher medal & certificate',
+    'Included event T-shirt, race bib, finisher medal & certificate',
   domain: 'www.fitkidrox.in',
   email: 'hello@fitkidrox.in',
   instagramUrl: 'https://www.instagram.com/fitkidrox?exln=eWU4ZTA4eXltbnA%3D',
@@ -202,28 +202,28 @@ export const SPONSOR_PACKAGES: SponsorPackage[] = [
 
 export const FAQS = [
   {
-    q: 'Is registration open?',
-    a: 'Yes — registration is open. Enter your child’s details and pay the ₹1,250 entry fee online to confirm their place; you will receive a reference code instantly.',
+    q: 'Has FITKIDROX Chandigarh 2026 ended?',
+    a: 'Yes — the inaugural FITKIDROX Chandigarh 2026 was successfully completed on 28–29 November 2026 at Sector 10D Skating Rink, Chandigarh. Registrations for the 2026 edition are now closed.',
   },
   {
-    q: 'How do I pay?',
-    a: 'By UPI or card at the end of the registration form. Your child’s place is confirmed the moment the payment succeeds, and the reference code doubles as your receipt.',
+    q: 'How can I view my child’s registration or bib details?',
+    a: 'Parents can sign in with their Google account in the Parent Portal (My Registrations) to view their child’s confirmed entry, allotted bib number, and digital pass.',
   },
   {
-    q: 'How is my child’s category decided?',
-    a: 'By their age on 28 November 2026. The registration form works this out from the date of birth.',
+    q: 'How was my child’s category decided?',
+    a: 'Categories were decided by each participant’s age on race weekend (28 November 2026), across Mini Rox (3–5 yrs), Junior Rox (6–8 yrs), Rising Rox (9–12 yrs), and Senior Rox (13+ yrs).',
   },
   {
-    q: 'Can schools register a group?',
-    a: 'Yes. Schools can submit a team roster in one go and receive one consolidated invoice. Use the Schools page.',
+    q: 'Did schools participate as groups?',
+    a: 'Yes. Partner schools across Chandigarh, Mohali, and Panchkula entered student delegations and competed for the school-team trophy. Schools interested in our next edition can reach out on the Schools page.',
   },
   {
-    q: 'What does the entry fee include?',
-    a: 'The ₹1,250 entry includes an event T-shirt, race bib, finisher medal and a digital certificate.',
+    q: 'What did the entry fee include?',
+    a: 'The ₹1,250 entry included an official event T-shirt, race bib, finisher medal, and a digital certificate of participation.',
   },
   {
-    q: 'Can parents stay with their child?',
-    a: 'Yes. Parents can accompany Mini Rox participants on the course and watch every other category from the spectator area.',
+    q: 'Will FITKIDROX return for another edition?',
+    a: 'Yes! FITKIDROX is built as an annual youth fitness movement. Follow @fitkidrox on Instagram or message us on WhatsApp to stay updated on upcoming dates and cities.',
   },
 ]
 
