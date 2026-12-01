@@ -70,6 +70,9 @@ export function getMailTransporter() {
       user,
       pass,
     },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     tls: {
       rejectUnauthorized: process.env.NODE_ENV === 'production',
     },

@@ -689,11 +689,20 @@ export function createApp({
 
         const pdfBuffer = await generateCertificatePdf(doc)
         const filename = buildCertificateFilename(doc)
-        const info = await sendParticipantCertificateEmail({
-          participant: doc,
-          pdfBuffer,
-          filename,
-        })
+        let info
+        try {
+          info = await sendParticipantCertificateEmail({
+            participant: doc,
+            pdfBuffer,
+            filename,
+          })
+        } catch (mailErr) {
+          console.error('[certificate] Email dispatch failed:', mailErr)
+          const code = mailErr?.code ? ` (${mailErr.code})` : ''
+          return res.status(502).json({
+            error: `Failed to send certificate email${code}: ${mailErr?.message || 'SMTP delivery failed.'}`,
+          })
+        }
 
         if (info.skipped) {
           return res.status(400).json({
